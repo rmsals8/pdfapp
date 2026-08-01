@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    사용법:
+      1) 이 파일을 android-signing.local.props 로 복사 (커밋 금지, .gitignore에 이미 포함됨)
+      2) 아래 4개 값을 본인 키스토어 정보로 채움
+      3) keystore 파일 자체도 이 프로젝트 폴더 밖 안전한 곳에 백업해둘 것
+         (분실 시 같은 앱으로 업데이트 출시가 영구히 불가능해짐 - Play Store 정책)
+
+    키스토어 생성 명령 (한 번만 실행, 최소 25년 유효기간 권장):
+      keytool -genkeypair -v -keystore allinonepdf-release.keystore ^
+        -alias allinonepdf -keyalg RSA -keysize 2048 -validity 10000
+  -->
+  <PropertyGroup>
+    <AndroidSigningKeyStore>C:\keys\allinonepdf-release.keystore</AndroidSigningKeyStore>
+    <AndroidSigningStorePass>키스토어_비밀번호</AndroidSigningStorePass>
+    <AndroidSigningKeyAlias>allinonepdf</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>키_비밀번호</AndroidSigningKeyPass>
+  </PropertyGroup>
+</Project>

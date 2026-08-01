@@ -1,0 +1,18 @@
+# Visual Studio / build artifacts
+.vs/
+bin/
+obj/
+*.user
+
+# 로컬 백엔드 주소 등 민감/환경별 설정 (실제 값은 커밋하지 않음)
+MauiApp1/Resources/Raw/.env
+
+# Android 서명 키스토어 (절대 커밋 금지)
+*.keystore
+*.jks
+android-keystore.properties
+MauiApp1/android-signing.local.props
+
+# OS
+.DS_Store
+Thumbs.db

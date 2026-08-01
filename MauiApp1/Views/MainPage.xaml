@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="MauiApp1.Views.MainPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MauiApp1.ViewModels"
+             xmlns:models="clr-namespace:MauiApp1.Models"
+             x:DataType="vm:MainViewModel"
+             Title="AllInOnePDF">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Padding="10" RowSpacing="8">
+
+        <!-- 상단 툴바 -->
+        <HorizontalStackLayout Grid.Row="0" Spacing="8">
+            <Button Text="열기" Command="{Binding OpenPdfCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <Button Text="삽입" Command="{Binding InsertCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    IsVisible="{Binding HasDocument}" />
+            <Button Text="◀ 회전" Command="{Binding RotateLeftCommand}"
+                    IsEnabled="{Binding IsNotBusy}" IsVisible="{Binding HasDocument}" />
+            <Button Text="회전 ▶" Command="{Binding RotateRightCommand}"
+                    IsEnabled="{Binding IsNotBusy}" IsVisible="{Binding HasDocument}" />
+            <Button Text="삭제" Command="{Binding DeletePageCommand}"
+                    IsEnabled="{Binding IsNotBusy}" IsVisible="{Binding HasDocument}"
+                    BackgroundColor="#C0392B" TextColor="White" />
+        </HorizontalStackLayout>
+
+        <!-- 페이지 썸네일 목록 (가로 스크롤) -->
+        <CollectionView Grid.Row="1"
+                         ItemsSource="{Binding Pages}"
+                         SelectionMode="Single"
+                         SelectedItem="{Binding SelectedPage}"
+                         HeightRequest="140"
+                         ItemsLayout="HorizontalList"
+                         IsVisible="{Binding HasDocument}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:PdfPageViewModel">
+                    <Border Stroke="#CCCCCC" StrokeThickness="1" Padding="2" Margin="4"
+                            WidthRequest="100">
+                        <VerticalStackLayout Spacing="2">
+                            <Image Source="{Binding ThumbnailUrl}" HeightRequest="110" Aspect="AspectFit" />
+                            <Label Text="{Binding PageLabelText}" HorizontalOptions="Center" FontSize="12" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- 큰 미리보기 -->
+        <ScrollView Grid.Row="2" IsVisible="{Binding HasDocument}">
+            <Image Source="{Binding SelectedPage.PreviewUrl}" Aspect="AspectFit" />
+        </ScrollView>
+
+        <Label Grid.Row="2" Text="열기 버튼을 눌러 PDF를 선택하세요."
+               IsVisible="{Binding HasDocument, Converter={StaticResource InvertedBoolConverter}}"
+               HorizontalOptions="Center" VerticalOptions="Center" TextColor="Gray" />
+
+        <!-- 보정 컨트롤 -->
+        <VerticalStackLayout Grid.Row="3" Spacing="4" IsVisible="{Binding HasDocument}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Label Text="밝기" Grid.Column="0" VerticalOptions="Center" WidthRequest="50" />
+                <Slider Grid.Column="1" Minimum="-100" Maximum="100"
+                        Value="{Binding SelectedPage.Brightness}"
+                        DragCompleted="OnAdjustmentDragCompleted" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Label Text="대비" Grid.Column="0" VerticalOptions="Center" WidthRequest="50" />
+                <Slider Grid.Column="1" Minimum="-100" Maximum="100"
+                        Value="{Binding SelectedPage.Contrast}"
+                        DragCompleted="OnAdjustmentDragCompleted" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Label Text="중간톤" Grid.Column="0" VerticalOptions="Center" WidthRequest="50" />
+                <Slider Grid.Column="1" Minimum="-100" Maximum="100"
+                        Value="{Binding SelectedPage.Midtones}"
+                        DragCompleted="OnAdjustmentDragCompleted" />
+            </Grid>
+            <HorizontalStackLayout Spacing="8">
+                <Switch IsToggled="{Binding SelectedPage.AutoExposure}"
+                        Toggled="OnAutoExposureToggled" />
+                <Label Text="자동 노출" VerticalOptions="Center" />
+                <Button Text="위로" Command="{Binding MoveUpCommand}" IsEnabled="{Binding IsNotBusy}" />
+                <Button Text="아래로" Command="{Binding MoveDownCommand}" IsEnabled="{Binding IsNotBusy}" />
+            </HorizontalStackLayout>
+
+            <!-- 범위 삭제 / 범위 내보내기(분할) -->
+            <Grid ColumnDefinitions="Auto,60,Auto,60,Auto,Auto" ColumnSpacing="6">
+                <Label Text="범위" Grid.Column="0" VerticalOptions="Center" />
+                <Entry Grid.Column="1" Text="{Binding RangeFrom}" Keyboard="Numeric" />
+                <Label Text="~" Grid.Column="2" VerticalOptions="Center" />
+                <Entry Grid.Column="3" Text="{Binding RangeTo}" Keyboard="Numeric" />
+                <Button Grid.Column="4" Text="범위 삭제" Command="{Binding DeleteRangeCommand}"
+                        IsEnabled="{Binding IsNotBusy}" />
+                <Button Grid.Column="5" Text="범위 내보내기" Command="{Binding ExportRangeCommand}"
+                        IsEnabled="{Binding IsNotBusy}" />
+            </Grid>
+
+            <Button Text="전체 내보내기 (저장/공유)" Command="{Binding ExportWholeCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="#2E7D32" TextColor="White" />
+
+            <Label Text="{Binding ErrorText}" TextColor="Red" IsVisible="{Binding ErrorText, Converter={StaticResource StringNotEmptyConverter}}" />
+        </VerticalStackLayout>
+
+        <!-- 진행 상태 오버레이 -->
+        <Grid Grid.Row="4" IsVisible="{Binding IsBusy}" ColumnDefinitions="*,Auto">
+            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                <Label Text="{Binding StatusText}" />
+                <ProgressBar Progress="{Binding ProgressValue}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="취소" Command="{Binding CancelExportCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>
