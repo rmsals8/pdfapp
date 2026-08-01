@@ -7,7 +7,7 @@
              x:DataType="vm:MainViewModel"
              Title="AllInOnePDF">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Padding="10" RowSpacing="8">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Padding="10" RowSpacing="8">
 
         <!-- 상단 툴바 -->
         <HorizontalStackLayout Grid.Row="0" Spacing="8">
@@ -37,7 +37,7 @@
                     <Border Stroke="#CCCCCC" StrokeThickness="1" Padding="2" Margin="4"
                             WidthRequest="100">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="{Binding ThumbnailUrl}" HeightRequest="110" Aspect="AspectFit" />
+                            <Image Source="{Binding ThumbnailImage}" HeightRequest="110" Aspect="AspectFit" />
                             <Label Text="{Binding PageLabelText}" HorizontalOptions="Center" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
@@ -45,17 +45,83 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <!-- 큰 미리보기 -->
-        <ScrollView Grid.Row="2" IsVisible="{Binding HasDocument}">
-            <Image Source="{Binding SelectedPage.PreviewUrl}" Aspect="AspectFit" />
-        </ScrollView>
+        <!-- 편집 모드 툴바: 자르기 / 서명·그리기 / 지우개 -->
+        <VerticalStackLayout Grid.Row="2" Spacing="6" IsVisible="{Binding HasDocument}">
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="✂ 자르기" Command="{Binding SetModeCommand}" CommandParameter="crop">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding EditMode}" Value="crop">
+                            <Setter Property="BackgroundColor" Value="#1B1B1F" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="✒ 서명/그리기" Command="{Binding SetModeCommand}" CommandParameter="draw">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding EditMode}" Value="draw">
+                            <Setter Property="BackgroundColor" Value="#1B1B1F" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="🧹 지우개" Command="{Binding SetModeCommand}" CommandParameter="erase">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding EditMode}" Value="erase">
+                            <Setter Property="BackgroundColor" Value="#1B1B1F" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="서명 지우기" Command="{Binding ClearInkCommand}"
+                        IsVisible="{Binding EditMode, Converter={StaticResource StringNotEqualsConverter}, ConverterParameter=crop}" />
+            </HorizontalStackLayout>
 
-        <Label Grid.Row="2" Text="열기 버튼을 눌러 PDF를 선택하세요."
+            <!-- 그리기 모드일 때만: 색상 선택 + 굵기 슬라이더 (Vue의 ink-options와 동일 구성) -->
+            <HorizontalStackLayout Spacing="10"
+                                    IsVisible="{Binding EditMode, Converter={StaticResource StringEqualsConverter}, ConverterParameter=draw}">
+                <Button BackgroundColor="#000000" WidthRequest="26" HeightRequest="26" CornerRadius="13" Padding="0"
+                        Command="{Binding SetInkColorCommand}" CommandParameter="#000000" />
+                <Button BackgroundColor="#0078D4" WidthRequest="26" HeightRequest="26" CornerRadius="13" Padding="0"
+                        Command="{Binding SetInkColorCommand}" CommandParameter="#0078D4" />
+                <Button BackgroundColor="#C42B1C" WidthRequest="26" HeightRequest="26" CornerRadius="13" Padding="0"
+                        Command="{Binding SetInkColorCommand}" CommandParameter="#C42B1C" />
+                <Label Text="굵기" VerticalOptions="Center" FontSize="12" />
+                <Slider Minimum="0.002" Maximum="0.02" Value="{Binding InkThicknessRatio}" WidthRequest="130" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+
+        <!-- 큰 미리보기 + 터치 편집 캔버스 (자르기 핸들 조절 / 서명·그리기 / 지우개 / 두 손가락 핀치줄 를 여기서 처리) -->
+        <!-- ClipToBounds: 핵치줄로 확대될 때 캐버스 밖으로 비지지 않도록 -->
+        <Grid Grid.Row="3" IsVisible="{Binding HasDocument}" IsClippedToBounds="True">
+            <Grid x:Name="PreviewContainer" AnchorX="0.5" AnchorY="0.5">
+                <Image Source="{Binding SelectedPage.PreviewImage}" Aspect="AspectFit" />
+                <GraphicsView x:Name="EditCanvas"
+                              BackgroundColor="Transparent"
+                              StartInteraction="OnCanvasStartInteraction"
+                              DragInteraction="OnCanvasDragInteraction"
+                              EndInteraction="OnCanvasEndInteraction"
+                              SizeChanged="OnEditCanvasSizeChanged" />
+            </Grid>
+            <!-- 미리보기/썸네일 이미지를 불러오지 못했을 때(세션 만료, 서버 오류, 네트워크 문제 등)
+                 좀 번 빈 화면만 보고 원인을 추측하는 대신, 실제 사유를 바로 화면에 보여준다. -->
+            <Label Text="{Binding SelectedPage.ImageLoadError}"
+                   IsVisible="{Binding SelectedPage.ImageLoadError, Converter={StaticResource StringNotEmptyConverter}}"
+                   TextColor="Red" BackgroundColor="#CCFFFFFF" Padding="8"
+                   HorizontalOptions="Center" VerticalOptions="Center"
+                   HorizontalTextAlignment="Center" />
+        </Grid>
+
+        <Label Grid.Row="3" Text="열기 버튼을 눌러 PDF를 선택하세요."
                IsVisible="{Binding HasDocument, Converter={StaticResource InvertedBoolConverter}}"
                HorizontalOptions="Center" VerticalOptions="Center" TextColor="Gray" />
 
+        <!-- 현재 모드에 맞는 안내 문구 -->
+        <Label Grid.Row="4" Text="{Binding EditMode, Converter={StaticResource EditModeToHintConverter}}"
+               IsVisible="{Binding HasDocument}"
+               HorizontalOptions="Center" FontSize="12" TextColor="Gray" />
+
         <!-- 보정 컨트롤 -->
-        <VerticalStackLayout Grid.Row="3" Spacing="4" IsVisible="{Binding HasDocument}">
+        <VerticalStackLayout Grid.Row="5" Spacing="4" IsVisible="{Binding HasDocument}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <Label Text="밝기" Grid.Column="0" VerticalOptions="Center" WidthRequest="50" />
                 <Slider Grid.Column="1" Minimum="-100" Maximum="100"
@@ -80,6 +146,7 @@
                 <Label Text="자동 노출" VerticalOptions="Center" />
                 <Button Text="위로" Command="{Binding MoveUpCommand}" IsEnabled="{Binding IsNotBusy}" />
                 <Button Text="아래로" Command="{Binding MoveDownCommand}" IsEnabled="{Binding IsNotBusy}" />
+                <Button Text="자르기 초기화" Command="{Binding ResetCropCommand}" IsEnabled="{Binding IsNotBusy}" />
             </HorizontalStackLayout>
 
             <!-- 범위 삭제 / 범위 내보내기(분할) -->
@@ -102,7 +169,7 @@
         </VerticalStackLayout>
 
         <!-- 진행 상태 오버레이 -->
-        <Grid Grid.Row="4" IsVisible="{Binding IsBusy}" ColumnDefinitions="*,Auto">
+        <Grid Grid.Row="6" IsVisible="{Binding IsBusy}" ColumnDefinitions="*,Auto">
             <VerticalStackLayout Grid.Column="0" Spacing="4">
                 <Label Text="{Binding StatusText}" />
                 <ProgressBar Progress="{Binding ProgressValue}" />

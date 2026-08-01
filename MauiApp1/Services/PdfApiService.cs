@@ -69,6 +69,18 @@ public class PdfApiService
     public string RenderPageUrl(string sessionId, string pageId, int width, bool crop, long cacheBust) =>
         $"{ApiConfig.BaseUrl}/pdf/sessions/{sessionId}/pages/{pageId}/render?width={width}&crop={crop}&t={cacheBust}";
 
+    /// <summary>
+    /// 렌더된 페이지 이미지를 바이트로 직접 받아온다(Image.Source에 URL을 바인딩해두고 요청이
+    /// 실패해도 앱이 그 사실을 전혀 모르는 이전과 달리, 여기서 직접 상태코드/예외를 확인해 화면에
+    /// 노출할 수 있게 한다). 실패 시 HttpRequestException을 던진다(ThrowIfNotSuccessAsync).
+    /// </summary>
+    public async Task<byte[]> RenderPageBytesAsync(string sessionId, string pageId, int width, bool crop, CancellationToken ct = default)
+    {
+        var res = await _http.GetAsync($"pdf/sessions/{sessionId}/pages/{pageId}/render?width={width}&crop={crop}", ct);
+        await ThrowIfNotSuccessAsync(res, ct);
+        return await res.Content.ReadAsByteArrayAsync(ct);
+    }
+
     public async Task<int> StartExportAsync(string sessionId, int? fromDisplayIndex, int? toDisplayIndex, CancellationToken ct = default)
     {
         var query = fromDisplayIndex.HasValue || toDisplayIndex.HasValue

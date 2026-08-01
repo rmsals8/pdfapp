@@ -12,6 +12,9 @@
             </ResourceDictionary.MergedDictionaries>
             <conv:InvertedBoolConverter x:Key="InvertedBoolConverter" />
             <conv:StringNotEmptyConverter x:Key="StringNotEmptyConverter" />
+            <conv:StringEqualsConverter x:Key="StringEqualsConverter" />
+            <conv:StringNotEqualsConverter x:Key="StringNotEqualsConverter" />
+            <conv:EditModeToHintConverter x:Key="EditModeToHintConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
